@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lahss • Bolão 1X2 (Salas + PIN Admin)</title>
+  <style>
+    :root {
+      --bg:#0b0b0c;
+      --card:#121316;
+      --ink:#f9fafb;
+      --muted:#9ca3af;
+      --line:#23262d;
+      --brand:#f5d27a;
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Arial;
+           background:linear-gradient(180deg,#0a0a0b 0%, #0d0e10 60%, #0a0a0b 100%); color:var(--ink); }
+    header { position:sticky; top:0; background:rgba(10,10,11,0.8); backdrop-filter: blur(6px);
+             border-bottom:1px solid var(--line); padding:10px 16px; z-index:10; }
+    .brand { display:flex; gap:10px; align-items:center; }
+    .logo { width:28px; height:28px; border-radius:8px; background:conic-gradient(from 230deg,#111 0 40%, var(--brand) 40% 60%, #111 60% 100%);
+            box-shadow: 0 0 0 2px #1f2024 inset, 0 4px 20px rgba(245,210,122,0.15); }
+    h1 { margin:0; font-size:18px; letter-spacing:0.3px; }
+    .tagline { color:var(--muted); font-size:12px; }
+    .container { max-width:1100px; margin:0 auto; padding:16px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; }
+    .card { background:linear-gradient(180deg,#141519 0%,#111217 100%); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+    .col { flex:1 1 340px; }
+    label { font-size:12px; color:var(--muted); display:block; margin-bottom:6px; letter-spacing:0.2px; }
+    input, select { width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; font-size:14px; background:#0d0e11; color:var(--ink); }
+    input::placeholder { color:#6b7280; }
+    button { cursor:pointer; border:1px solid var(--line); background:#0d0e11; color:var(--ink); border-radius:10px; padding:10px 12px; font-weight:700; letter-spacing:0.2px; }
+    button.primary { background:var(--brand); color:#111; border-color:#e9c76e; }
+    button.small { padding:6px 8px; font-size:12px; border-radius:8px; }
+    .list { display:flex; flex-direction:column; gap:10px; }
+    .match { display:flex; gap:12px; align-items:center; border:1px dashed #2a2d35; border-radius:14px; padding:12px; background:#0f1014; }
+    .tag { font-size:12px; padding:3px 8px; border-radius:999px; border:1px solid var(--line); color:var(--ink); background:#0f1014; }
+    .grid { display:grid; gap:8px; }
+    .grid-players { grid-template-columns: 1fr auto; }
+    .grid-picks { grid-template-columns: 1fr 40px 16px 40px 100px; align-items:center; }
+    .pill { border:1px solid var(--line); border-radius:999px; padding:6px 10px; background:#0d0e11; }
+    .muted { color:var(--muted); }
+    .sep { height:1px; background:var(--line); margin:8px 0; }
+    .right { text-align:right; }
+    .table { width:100%; border-collapse:collapse; }
+    .table th, .table td { border-bottom:1px solid var(--line); padding:10px; text-align:left; }
+    .nowrap { white-space:nowrap; }
+    .flex { display:flex; gap:8px; align-items:center; }
+    .grow { flex:1; }
+    .watermark { position:fixed; bottom:10px; right:14px; font-size:11px; color:#b7a467; opacity:0.8; padding:6px 10px; border:1px solid #3a2f12; border-radius:999px; background:rgba(15,14,10,0.6); }
+    .copy { border:1px dashed var(--line); padding:6px 10px; border-radius:10px; font-size:12px; cursor:pointer; }
+    .badge { font-size:11px; padding:3px 8px; border-radius:999px; border:1px solid #3a2f12; color:#e9d69f; background:rgba(245,210,122,0.08); }
+    .scoreInput { width:56px; text-align:center; }
+    .dim { opacity:0.5; pointer-events:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="row" style="align-items:center; justify-content:space-between;">
+        <div class="brand">
+          <div class="logo"></div>
+          <div>
+            <h1>Lahss • Bolão 1X2</h1>
+            <div class="tagline">Palpite por placar • Ranking diário • Salas privadas • PIN Admin</div>
+          </div>
+        </div>
+        <div class="muted" id="clock">--:--</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="row">
+      <div class="col card">
+        <label>Sala</label>
+        <div class="flex">
+          <select id="salaSelect" class="grow"></select>
+          <button id="btnNewSala" class="primary">+ Nova sala</button>
+        </div>
+        <div class="sep"></div>
+        <div class="flex">
+          <div class="badge" id="shareHint">Compartilhar link da sala</div>
+          <button id="btnCopyLink" class="copy">Copiar link</button>
+        </div>
+        <div class="sep"></div>
+        <label>Admin da sala</label>
+        <div id="adminArea"></div>
+      </div>
+
+      <div class="col card">
+        <label>Data (jogos do dia)</label>
+        <div class="flex">
+          <input type="date" id="dateInput"/>
+          <button class="small" id="btnToday">Hoje</button>
+        </div>
+        <div class="sep"></div>
+        <div class="muted">O ranking é por <b>dia</b>. Sugestão: zerar manualmente às <b>13:00</b> na sua sala.</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col card">
+        <label>Jogadores da sala</label>
+        <div class="grid grid-players" id="playersList"></div>
+        <div class="sep"></div>
+        <div class="flex">
+          <input id="playerName" placeholder="Nome do jogador" />
+          <button id="btnAddPlayer" class="primary">+ Adicionar</button>
+        </div>
+      </div>
+
+      <div class="col card">
+        <label>Leaderboard (3 pts por acerto do resultado)</label>
+        <table class="table" id="tableBoard">
+          <thead><tr><th>#</th><th>Jogador</th><th class="right">Pontos</th><th class="right">Acertos</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="sep"></div>
+        <div class="flex">
+          <button id="btnReset" class="small" style="background:#2a0d0d; border-color:#4a1b1b; color:#ffb4b4;">Zerar ranking do dia</button>
+          <button id="btnExport" class="pill">Exportar sala (JSON)</button>
+          <label class="pill" style="cursor:pointer;">
+            <input type="file" id="fileImport" style="display:none;">
+            <span id="btnImport">Importar sala (JSON)</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col card" style="flex:1 1 100%;">
+        <div class="flex" style="justify-content:space-between;">
+          <label>Partidas do dia</label>
+          <div class="muted">Cada jogador digita seu palpite de <b>placar</b> (gols casa/fora)</div>
+        </div>
+        <div class="flex" style="gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <input id="homeTeam" placeholder="Mandante" style="min-width:180px;"/>
+          <input id="awayTeam" placeholder="Visitante" style="min-width:180px;"/>
+          <input id="timeKick" type="time" value="19:00"/>
+          <button id="btnAddMatch" class="primary">+ Partida</button>
+        </div>
+        <div id="matches" class="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="watermark">Criado por Gustavo Lahss</div>
+
+<script>
+const storeKey = 'bolao1x2_lahss_salas_admin_v2';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(storeKey)) || { salas: {} }; }
+  catch { return { salas: {} }; }
+}
+function saveStore(data) { localStorage.setItem(storeKey, JSON.stringify(data)); }
+
+function ensureSala(name) {
+  const s = loadStore();
+  if (!s.salas[name]) s.salas[name] = { players: [], days: {}, admin: { pin: null } };
+  saveStore(s);
+}
+function todayStr() {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+function $(id) { return document.getElementById(id); }
+
+function getSalaNameFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  const sala = params.get('sala');
+  return sala ? decodeURIComponent(sala) : null;
+}
+
+function setSalaInURL(name) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('sala', encodeURIComponent(name));
+  history.replaceState({}, '', url);
+}
+
+function adminUnlockedKey(name) { return storeKey + '_admin_' + name; }
+function isAdmin(name) { return sessionStorage.getItem(adminUnlockedKey(name)) === 'true'; }
+function setAdmin(name, val) { sessionStorage.setItem(adminUnlockedKey(name), val ? 'true' : 'false'); }
+
+function renderAdminArea() {
+  const s = loadStore();
+  const name = $('salaSelect').value;
+  const sala = s.salas[name];
+  const wrap = $('adminArea');
+  wrap.innerHTML = '';
+
+  if (!sala.admin) sala.admin = { pin: null };
+  saveStore(s);
+
+  if (!sala.admin.pin) {
+    // Definição inicial de PIN
+    const div = document.createElement('div');
+    div.className = 'flex';
+    div.innerHTML = `
+      <input type="password" id="pinSet" placeholder="Definir PIN admin (somente você)"/>
+      <button id="btnSetPin" class="primary small">Definir</button>
+    `;
+    wrap.appendChild(div);
+    $('btnSetPin').onclick = () => {
+      const pin = $('pinSet').value.trim();
+      if (!pin) { alert('Informe um PIN.'); return; }
+      sala.admin.pin = pin;
+      saveStore(s);
+      alert('PIN definido! Guarde com você.');
+      renderAdminArea();
+    };
+  } else {
+    // Login de admin + status
+    const isOn = isAdmin(name);
+    const status = document.createElement('div');
+    status.className = 'flex';
+    status.innerHTML = `
+      <div class="pill">Status: <b>${isOn ? 'Admin ativo' : 'Bloqueado'}</b></div>
+      ${isOn ? '<button id="btnLogout" class="small">Sair do modo Admin</button>' :
+        '<input type="password" id="pinLogin" placeholder="PIN admin"/><button id="btnLogin" class="primary small">Entrar</button>'}
+    `;
+    wrap.appendChild(status);
+
+    if (isOn) {
+      $('btnLogout').onclick = ()=>{ setAdmin(name, false); renderAll(); };
+      const change = document.createElement('div');
+      change.className = 'flex';
+      change.style.marginTop = '8px';
+      change.innerHTML = `
+        <input type="password" id="pinNew" placeholder="Novo PIN (opcional)"/>
+        <button id="btnChangePin" class="small">Alterar PIN</button>
+      `;
+      wrap.appendChild(change);
+      $('btnChangePin').onclick = () => {
+        const np = $('pinNew').value.trim();
+        if (!np) { alert('Informe um novo PIN.'); return; }
+        sala.admin.pin = np; saveStore(s); alert('PIN alterado!');
+      };
+    } else {
+      $('btnLogin').onclick = ()=>{
+        const pin = $('pinLogin').value.trim();
+        if (pin && pin === sala.admin.pin) {
+          setAdmin(name, true);
+          renderAll();
+        } else {
+          alert('PIN incorreto.');
+        }
+      };
+    }
+  }
+}
+
+function renderSalaSelect() {
+  const s = loadStore();
+  const sel = $('salaSelect');
+  const current = localStorage.getItem(storeKey + '_currentSala') || Object.keys(s.salas)[0] || 'Sala Lahss';
+  if (!s.salas[current]) ensureSala(current);
+  sel.innerHTML = '';
+  Object.keys(s.salas).sort().forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name; opt.textContent = name;
+    sel.appendChild(opt);
+  });
+  sel.value = current;
+  setSalaInURL(current);
+  localStorage.setItem(storeKey + '_currentSala', current);
+  renderAdminArea();
+}
+
+function currentSala() {
+  const s = loadStore();
+  return s.salas[$('salaSelect').value];
+}
+
+function setCurrentSala(name) {
+  const s = loadStore();
+  if (!s.salas[name]) ensureSala(name);
+  localStorage.setItem(storeKey + '_currentSala', name);
+  renderSalaSelect();
+  renderAll();
+}
+
+function renderPlayers() {
+  const sala = currentSala();
+  const wrap = $('playersList');
+  wrap.innerHTML = '';
+  sala.players.forEach((p, idx) => {
+    const row = document.createElement('div');
+    row.className = 'flex';
+    row.innerHTML = `<div class="grow pill">${p}</div>
+      <button class="small" data-idx="${idx}">remover</button>`;
+    row.querySelector('button').onclick = (e)=>{
+      const i = Number(e.target.getAttribute('data-idx'));
+      sala.players.splice(i,1);
+      const s = loadStore();
+      s.salas[$('salaSelect').value] = sala;
+      saveStore(s);
+      renderAll();
+    };
+    wrap.appendChild(row);
+  });
+}
+
+function getDay(date) {
+  const sala = currentSala();
+  sala.days[date] = sala.days[date] || { matches: [], picksPred: {}, points: {} };
+  const s = loadStore();
+  s.salas[$('salaSelect').value] = sala;
+  saveStore(s);
+  return sala.days[date];
+}
+
+function setDay(date, dayObj) {
+  const sala = currentSala();
+  sala.days[date] = dayObj;
+  const s = loadStore();
+  s.salas[$('salaSelect').value] = sala;
+  saveStore(s);
+}
+
+function addPlayer(name) {
+  const s = loadStore();
+  const salaName = $('salaSelect').value;
+  const sala = s.salas[salaName];
+  if (!name.trim()) return;
+  if (!sala.players.includes(name.trim())) {
+    sala.players.push(name.trim());
+    saveStore(s);
+  }
+  renderAll();
+}
+
+function addMatch(date, home, away, time) {
+  const d = getDay(date);
+  const id = 'm_' + Math.random().toString(36).slice(2,9);
+  d.matches.push({ id, home, away, time, status: 'scheduled', final: null, result: null });
+  setDay(date, d);
+  renderMatches();
+}
+
+function setPred(date, matchId, player, home, away) {
+  const d = getDay(date);
+  d.picksPred[matchId] = d.picksPred[matchId] || {};
+  d.picksPred[matchId][player] = { home: Number(home), away: Number(away) };
+  setDay(date, d);
+  renderMatches();
+}
+
+function resultFromScore(h, a) {
+  if (h > a) return '1';
+  if (h < a) return '2';
+  return 'X';
+}
+
+function finalizeMatch(date, matchId, homeGoals, awayGoals) {
+  const sName = $('salaSelect').value;
+  if (!isAdmin(sName)) { alert('Apenas o Admin pode finalizar o jogo.'); return; }
+  const d = getDay(date);
+  const m = d.matches.find(x => x.id === matchId);
+  if (!m) return;
+  m.final = { home: Number(homeGoals), away: Number(awayGoals) };
+  m.status = 'finished';
+  m.result = resultFromScore(m.final.home, m.final.away);
+  setDay(date, d);
+  computePoints(date);
+}
+
+function computePoints(date) {
+  const sala = currentSala();
+  const d = getDay(date);
+  const points = {};
+  const hits = {};
+  sala.players.forEach(p => { points[p]=0; hits[p]=0; });
+
+  d.matches.forEach(m => {
+    if (m.status === 'finished' && m.result) {
+      const preds = d.picksPred[m.id] || {};
+      sala.players.forEach(p => {
+        const pr = preds[p];
+        if (pr && typeof pr.home === 'number' && typeof pr.away === 'number') {
+          const r = resultFromScore(pr.home, pr.away);
+          if (r === m.result) {
+            points[p] += 3;
+            hits[p] += 1;
+          }
+        }
+      });
+    }
+  });
+  d.points = { points, hits };
+  setDay(date, d);
+  renderBoard();
+  renderMatches();
+}
+
+function renderBoard() {
+  const date = $('dateInput').value;
+  const d = getDay(date);
+  const tbody = $('tableBoard').querySelector('tbody');
+  tbody.innerHTML = '';
+  const entries = Object.keys(d.points.points || {}).map(name => ({
+    name, pts: d.points.points[name] || 0, hits: d.points.hits[name] || 0
+  }));
+  entries.sort((a,b)=> (b.pts - a.pts) || (b.hits - a.hits) || (a.name.localeCompare(b.name)));
+  entries.forEach((e, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td><td>${e.name}</td><td class="right">${e.pts}</td><td class="right">${e.hits}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderMatches() {
+  const date = $('dateInput').value;
+  const sala = currentSala();
+  const d = getDay(date);
+  const wrap = $('matches');
+  wrap.innerHTML = '';
+
+  const adminOn = isAdmin($('salaSelect').value);
+
+  d.matches.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'match';
+    const statusTag = m.status === 'finished' ? `<span class="tag" style="border-color:#355a2b; background:#0d1a11; color:#b4f0b4;">Final</span>` :
+                      m.status === 'scheduled' ? `<span class="tag">Agendado</span>` : `<span class="tag" style="background:#1b160a; border-color:#4a3a12; color:#ffd889;">${m.status}</span>`;
+    const resultText = m.final ? ` (${resultFromScore(m.final.home, m.final.away)})` : '';
+    const players = sala.players;
+
+    // Build player prediction rows
+    const predRows = players.map(p => {
+      const pred = (d.picksPred[m.id]||{})[p] || { home:'', away:'' };
+      return `<div class="grid grid-picks">
+        <div>${p}</div>
+        <input class="scoreInput" type="number" min="0" data-act="pred-home" data-mid="${m.id}" data-p="${p}" value="${pred.home !== '' ? pred.home : ''}"/>
+        <div class="muted">x</div>
+        <input class="scoreInput" type="number" min="0" data-act="pred-away" data-mid="${m.id}" data-p="${p}" value="${pred.away !== '' ? pred.away : ''}"/>
+        <div class="right"><span class="pill">${(pred.home!==''&&pred.away!=='')? resultFromScore(Number(pred.home), Number(pred.away)) : '-'}</span></div>
+      </div>`;
+    }).join('');
+
+    div.innerHTML = `
+      <div class="grow">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div><b>${m.home}</b> vs <b>${m.away}</b> <span class="muted">@ ${m.time}</span></div>
+          ${statusTag}
+        </div>
+        <div class="muted">${m.final ? `Placar final: ${m.final.home} x ${m.final.away}${resultText}` : ''}</div>
+      </div>
+      <div style="flex:1">
+        <div class="grid" style="grid-template-columns: 1fr; gap:6px;">
+          <div class="grid grid-picks" style="color:#9ca3af;">
+            <div class="muted">Jogador</div><div class="muted nowrap">Casa</div><div></div><div class="muted nowrap">Fora</div><div class="right">Resultado</div>
+          </div>
+          ${predRows}
+        </div>
+      </div>
+      <div class="flex" style="flex-direction:column; gap:6px;">
+        <input type="number" min="0" placeholder="Final casa" class="final-home scoreInput" ${adminOn?'':'disabled'} value="${m.final?m.final.home:''}"/>
+        <input type="number" min="0" placeholder="Final fora" class="final-away scoreInput" ${adminOn?'':'disabled'} value="${m.final?m.final.away:''}"/>
+        <button class="small primary" data-act="finalize" data-mid="${m.id}" ${adminOn?'': 'disabled'}>Finalizar</button>
+        ${adminOn? '' : '<div class="muted" style="font-size:12px;">Somente o Admin pode finalizar</div>'}
+      </div>
+    `;
+    wrap.appendChild(div);
+  });
+
+  // Wire prediction inputs
+  wrap.querySelectorAll('input[data-act="pred-home"], input[data-act="pred-away"]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const mid = inp.getAttribute('data-mid');
+      const p = inp.getAttribute('data-p');
+      const parent = inp.closest('.match');
+      const home = parent.querySelector(`input[data-act="pred-home"][data-mid="${mid}"][data-p="${p}"]`).value;
+      const away = parent.querySelector(`input[data-act="pred-away"][data-mid="${mid}"][data-p="${p}"]`).value;
+      if (home === '' || away === '') return;
+      setPred($('dateInput').value, mid, p, Number(home), Number(away));
+    });
+  });
+
+  // Wire finalize
+  wrap.querySelectorAll('button[data-act="finalize"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mid = btn.getAttribute('data-mid');
+      const parent = btn.closest('.match');
+      const home = parent.querySelector('.final-home').value;
+      const away = parent.querySelector('.final-away').value;
+      if (home === '' || away === '') { alert('Preencha o placar final.'); return; }
+      finalizeMatch($('dateInput').value, mid, Number(home), Number(away));
+    });
+  });
+}
+
+function resetDay(date) {
+  const sala = currentSala();
+  sala.days[date] = { matches: [], picksPred: {}, points: {} };
+  const s = loadStore();
+  s.salas[$('salaSelect').value] = sala;
+  saveStore(s);
+  renderAll();
+}
+
+function renderAll() {
+  renderPlayers();
+  computePoints($('dateInput').value);
+  renderMatches();
+  renderBoard();
+  renderAdminArea();
+  updateShareLink();
+}
+
+function exportSala() {
+  const s = loadStore();
+  const name = $('salaSelect').value;
+  // Não exporta PIN por segurança básica (evita vazar acidentalmente)
+  const clone = JSON.parse(JSON.stringify(s.salas[name]));
+  if (clone.admin) clone.admin.pin = null;
+  const data = { name, ...clone };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `bolao-1x2-${name}.json`;
+  a.click();
+}
+
+function importSala(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const json = JSON.parse(reader.result);
+      if (!json || !json.name) throw new Error('Sala inválida');
+      const s = loadStore();
+      // Ao importar, PIN continua nulo; Admin deverá definir novamente
+      s.salas[json.name] = { players: json.players||[], days: json.days||{}, admin: { pin: null } };
+      saveStore(s);
+      setCurrentSala(json.name);
+      alert('Sala importada! Defina um PIN para ativar Admin.');
+    } catch (e) {
+      alert('Arquivo inválido.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function tickClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  $('clock').textContent = `${hh}:${mm}`;
+}
+
+function updateShareLink() {
+  const name = $('salaSelect').value;
+  const url = new URL(window.location.href);
+  url.searchParams.set('sala', encodeURIComponent(name));
+  $('btnCopyLink').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      const hint = document.getElementById('shareHint');
+      hint.textContent = 'Link copiado!';
+      setTimeout(()=> hint.textContent='Compartilhar link da sala', 1500);
+    } catch {
+      alert('Não consegui copiar. Copie manualmente: ' + url.toString());
+    }
+  };
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', ()=>{
+  // Inicializa sala via URL ou padrão
+  const s = loadStore();
+  const fromUrl = getSalaNameFromURL();
+  const defaultSala = fromUrl || localStorage.getItem(storeKey + '_currentSala') || 'Sala Lahss';
+  ensureSala(defaultSala);
+  if (fromUrl) localStorage.setItem(storeKey + '_currentSala', fromUrl);
+  renderSalaSelect();
+
+  $('salaSelect').addEventListener('change', ()=>{
+    setSalaInURL($('salaSelect').value);
+    localStorage.setItem(storeKey + '_currentSala', $('salaSelect').value);
+    renderAll();
+  });
+
+  $('btnNewSala').onclick = ()=>{
+    const name = prompt('Nome da nova sala:');
+    if (!name) return;
+    ensureSala(name.trim());
+    setCurrentSala(name.trim());
+  };
+
+  $('dateInput').value = todayStr();
+  $('btnToday').onclick = ()=>{ $('dateInput').value = todayStr(); renderAll(); };
+
+  $('btnAddPlayer').onclick = ()=>{ addPlayer($('playerName').value); $('playerName').value=''; };
+
+  $('btnAddMatch').onclick = ()=>{
+    const home = $('homeTeam').value.trim();
+    const away = $('awayTeam').value.trim();
+    const time = $('timeKick').value || '19:00';
+    if (!home || !away) { alert('Preencha mandante e visitante.'); return; }
+    addMatch($('dateInput').value, home, away, time);
+    $('homeTeam').value=''; $('awayTeam').value='';
+  };
+
+  $('btnReset').onclick = ()=>{
+    if (confirm('Zerar ranking e limpar partidas do dia nesta sala?')) {
+      resetDay($('dateInput').value);
+    }
+  };
+
+  $('btnExport').onclick = exportSala;
+  $('btnImport').onclick = ()=> $('fileImport').click();
+  $('fileImport').addEventListener('change', (e)=>{
+    const f = e.target.files[0]; if (f) importSala(f);
+  });
+
+  renderAll();
+  setInterval(tickClock, 1000);
+  tickClock();
+});
+</script>
+</body>
+</html>
